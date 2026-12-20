@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "suppressions": [
+    {
+      "rule_id": "BRA010",
+      "node_id": "proj-fake-dr",
+      "reason": "Staging DR project slated for decommissioning in Q2 2027",
+      "expires_on": "2027-12-31",
+      "owner": "platform-sec"
+    },
+    {
+      "rule_id": "BRA004",
+      "node_id": "key-master",
+      "reason": "Legacy rotation waiver — expired and must no longer suppress",
+      "expires_on": "2026-06-01",
+      "owner": "legacy-ops"
+    }
+  ]
+}

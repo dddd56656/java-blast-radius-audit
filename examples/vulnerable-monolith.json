@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "name": "vulnerable-coupled-monolith",
+    "environment": "production",
+    "description": "Single-org coupled topology illustrating all 12 blast-radius rules BRA001..BRA012"
+  },
+  "nodes": [
+    {
+      "id": "org-main",
+      "type": "org",
+      "org_id": "org-acme",
+      "provider": "gcp"
+    },
+    {
+      "id": "bill-main",
+      "type": "billing_account",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp"
+    },
+    {
+      "id": "proj-main",
+      "type": "project",
+      "project_id": "proj-acme",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp"
+    },
+    {
+      "id": "proj-fake-dr",
+      "type": "project",
+      "project_id": "proj-acme-dr",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp"
+    },
+    {
+      "id": "shared-vpc",
+      "type": "shared_resource",
+      "project_id": "proj-acme",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp"
+    },
+    {
+      "id": "prov-gemini",
+      "type": "provider",
+      "provider": "gcp"
+    },
+    {
+      "id": "key-master",
+      "type": "api_key",
+      "project_id": "proj-acme",
+      "org_id": "org-acme",
+      "provider": "gcp",
+      "scopes": ["roles/owner", "*"]
+    },
+    {
+      "id": "core-api",
+      "type": "workload",
+      "tier": "core",
+      "ai_facing": true,
+      "multi_tenant": true,
+      "per_tenant_quota": false,
+      "project_id": "proj-acme",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp",
+      "max_retries": 12,
+      "backoff": "none"
+    },
+    {
+      "id": "core-billing",
+      "type": "workload",
+      "tier": "core",
+      "ai_facing": false,
+      "multi_tenant": false,
+      "project_id": "proj-acme",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp"
+    },
+    {
+      "id": "ai-scraper-exp",
+      "type": "workload",
+      "tier": "experimental",
+      "ai_facing": true,
+      "multi_tenant": false,
+      "project_id": "proj-acme",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp",
+      "max_retries": 20,
+      "backoff": "none"
+    },
+    {
+      "id": "core-api-dr-fake",
+      "type": "workload",
+      "tier": "supporting",
+      "project_id": "proj-acme-dr",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp"
+    },
+    {
+      "id": "backup-prod",
+      "type": "backup",
+      "project_id": "proj-acme",
+      "billing_id": "bill-acme",
+      "org_id": "org-acme",
+      "provider": "gcp",
+      "data_escape_hatch": false,
+      "external_backup": false
+    }
+  ],
+  "edges": [
+    { "from": "proj-main", "to": "org-main", "kind": "runs_in" },
+    { "from": "proj-main", "to": "bill-main", "kind": "billed_by" },
+    { "from": "proj-fake-dr", "to": "org-main", "kind": "runs_in" },
+    { "from": "proj-fake-dr", "to": "bill-main", "kind": "billed_by" },
+    { "from": "core-api", "to": "proj-main", "kind": "runs_in" },
+    { "from": "core-api", "to": "bill-main", "kind": "billed_by" },
+    { "from": "core-api", "to": "key-master", "kind": "uses_key" },
+    { "from": "core-api", "to": "shared-vpc", "kind": "shares_vpc" },
+    { "from": "core-api", "to": "prov-gemini", "kind": "depends_on" },
+    { "from": "core-api", "to": "core-api-dr-fake", "kind": "fallback_to" },
+    { "from": "core-billing", "to": "proj-main", "kind": "runs_in" },
+    { "from": "core-billing", "to": "bill-main", "kind": "billed_by" },
+    { "from": "core-billing", "to": "key-master", "kind": "uses_key" },
+    { "from": "core-billing", "to": "shared-vpc", "kind": "shares_vpc" },
+    { "from": "ai-scraper-exp", "to": "proj-main", "kind": "runs_in" },
+    { "from": "ai-scraper-exp", "to": "bill-main", "kind": "billed_by" },
+    { "from": "ai-scraper-exp", "to": "key-master", "kind": "uses_key" },
+    { "from": "ai-scraper-exp", "to": "prov-gemini", "kind": "depends_on" },
+    { "from": "core-api-dr-fake", "to": "proj-fake-dr", "kind": "runs_in" },
+    { "from": "core-api-dr-fake", "to": "bill-main", "kind": "billed_by" },
+    { "from": "backup-prod", "to": "proj-main", "kind": "runs_in" },
+    { "from": "backup-prod", "to": "core-api", "kind": "shares_data" }
+  ]
+}

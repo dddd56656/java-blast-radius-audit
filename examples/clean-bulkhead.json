@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "name": "clean-bulkhead-reference",
+    "environment": "production",
+    "description": "Isolated core, DR, experimental AI, and immutable backup vault failure domains"
+  },
+  "nodes": [
+    {
+      "id": "org-core",
+      "type": "org",
+      "org_id": "org-core",
+      "provider": "gcp",
+      "appeal_contact": "trust-safety-team",
+      "runbook_url": "https://example.org/runbooks/core-org-suspension",
+      "break_glass": true
+    },
+    {
+      "id": "bill-core",
+      "type": "billing_account",
+      "billing_id": "bill-core",
+      "org_id": "org-core",
+      "provider": "gcp"
+    },
+    {
+      "id": "proj-core",
+      "type": "project",
+      "project_id": "proj-core",
+      "billing_id": "bill-core",
+      "org_id": "org-core",
+      "provider": "gcp",
+      "appeal_contact": "platform-oncall",
+      "runbook_url": "https://example.org/runbooks/core-proj-suspension",
+      "break_glass": true
+    },
+    {
+      "id": "core-api",
+      "type": "workload",
+      "tier": "core",
+      "ai_facing": false,
+      "multi_tenant": true,
+      "per_tenant_quota": true,
+      "project_id": "proj-core",
+      "billing_id": "bill-core",
+      "org_id": "org-core",
+      "provider": "gcp",
+      "external_backup": true
+    },
+    {
+      "id": "key-core",
+      "type": "api_key",
+      "project_id": "proj-core",
+      "org_id": "org-core",
+      "provider": "gcp",
+      "scopes": ["compute.read", "storage.read"],
+      "rotation_days": 30,
+      "expires_at": "2027-06-30"
+    },
+    {
+      "id": "org-dr",
+      "type": "org",
+      "org_id": "org-dr",
+      "provider": "aws",
+      "appeal_contact": "dr-oncall-team",
+      "runbook_url": "https://example.org/runbooks/dr-org",
+      "break_glass": true
+    },
+    {
+      "id": "bill-dr",
+      "type": "billing_account",
+      "billing_id": "bill-dr",
+      "org_id": "org-dr",
+      "provider": "aws"
+    },
+    {
+      "id": "proj-dr",
+      "type": "project",
+      "project_id": "proj-dr",
+      "billing_id": "bill-dr",
+      "org_id": "org-dr",
+      "provider": "aws",
+      "appeal_contact": "dr-oncall-team",
+      "runbook_url": "https://example.org/runbooks/dr-proj",
+      "break_glass": true
+    },
+    {
+      "id": "core-api-dr",
+      "type": "workload",
+      "tier": "core",
+      "ai_facing": false,
+      "multi_tenant": false,
+      "project_id": "proj-dr",
+      "billing_id": "bill-dr",
+      "org_id": "org-dr",
+      "provider": "aws",
+      "external_backup": true
+    },
+    {
+      "id": "org-exp",
+      "type": "org",
+      "org_id": "org-exp",
+      "provider": "gcp-sandbox",
+      "appeal_contact": "ai-lab-team",
+      "runbook_url": "https://example.org/runbooks/exp-org",
+      "break_glass": true
+    },
+    {
+      "id": "bill-exp",
+      "type": "billing_account",
+      "billing_id": "bill-exp",
+      "org_id": "org-exp",
+      "provider": "gcp-sandbox"
+    },
+    {
+      "id": "proj-ai-exp",
+      "type": "project",
+      "project_id": "proj-ai-exp",
+      "billing_id": "bill-exp",
+      "org_id": "org-exp",
+      "provider": "gcp-sandbox",
+      "appeal_contact": "ai-lab-team",
+      "runbook_url": "https://example.org/runbooks/exp-proj",
+      "break_glass": true
+    },
+    {
+      "id": "ai-exp-worker",
+      "type": "workload",
+      "tier": "experimental",
+      "ai_facing": true,
+      "multi_tenant": false,
+      "project_id": "proj-ai-exp",
+      "billing_id": "bill-exp",
+      "org_id": "org-exp",
+      "provider": "gcp-sandbox",
+      "spend_limit": 500,
+      "rate_limit": 60,
+      "abuse_filter": "strict",
+      "max_retries": 3,
+      "backoff": "exponential_jitter"
+    },
+    {
+      "id": "key-exp",
+      "type": "api_key",
+      "project_id": "proj-ai-exp",
+      "org_id": "org-exp",
+      "provider": "gcp-sandbox",
+      "scopes": ["gemini.generate"],
+      "rotation_days": 30,
+      "expires_at": "2027-03-31"
+    },
+    {
+      "id": "backup-vault",
+      "type": "backup",
+      "project_id": "proj-vault-backup",
+      "billing_id": "bill-vault",
+      "org_id": "org-vault",
+      "provider": "object-vault",
+      "data_escape_hatch": true,
+      "external_backup": true
+    },
+    {
+      "id": "contact-break-glass",
+      "type": "contact",
+      "org_id": "org-external-sec",
+      "break_glass": true
+    }
+  ],
+  "edges": [
+    { "from": "proj-core", "to": "org-core", "kind": "runs_in" },
+    { "from": "proj-core", "to": "bill-core", "kind": "billed_by" },
+    { "from": "core-api", "to": "proj-core", "kind": "runs_in" },
+    { "from": "core-api", "to": "bill-core", "kind": "billed_by" },
+    { "from": "core-api", "to": "key-core", "kind": "uses_key" },
+    { "from": "core-api", "to": "core-api-dr", "kind": "fallback_to" },
+    { "from": "proj-dr", "to": "org-dr", "kind": "runs_in" },
+    { "from": "proj-dr", "to": "bill-dr", "kind": "billed_by" },
+    { "from": "core-api-dr", "to": "proj-dr", "kind": "runs_in" },
+    { "from": "core-api-dr", "to": "bill-dr", "kind": "billed_by" },
+    { "from": "core-api-dr", "to": "core-api", "kind": "fallback_to" },
+    { "from": "proj-ai-exp", "to": "org-exp", "kind": "runs_in" },
+    { "from": "proj-ai-exp", "to": "bill-exp", "kind": "billed_by" },
+    { "from": "ai-exp-worker", "to": "proj-ai-exp", "kind": "runs_in" },
+    { "from": "ai-exp-worker", "to": "bill-exp", "kind": "billed_by" },
+    { "from": "ai-exp-worker", "to": "key-exp", "kind": "uses_key" },
+    { "from": "org-core", "to": "contact-break-glass", "kind": "depends_on" }
+  ]
+}

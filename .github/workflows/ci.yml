@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build and run unit tests
+        run: mvn -B test package
+
+      - name: Smoke test CLI JAR
+        run: |
+          java -jar target/java-blast-radius-audit-0.1.0.jar --version
+          java -jar target/java-blast-radius-audit-0.1.0.jar rules --format json > /dev/null
+          java -jar target/java-blast-radius-audit-0.1.0.jar demo
+          java -jar target/java-blast-radius-audit-0.1.0.jar audit examples/clean-bulkhead.json --strict
